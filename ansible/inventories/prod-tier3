@@ -11,10 +11,12 @@ goba.openmrs.org
 chiro.openmrs.org
 
 [web]
+aksum.openmrs.org
 bele.openmrs.org
 goba.openmrs.org
 
 [tls]
+aksum.openmrs.org
 bele.openmrs.org
 goba.openmrs.org
 
@@ -28,4 +30,5 @@ chiro.openmrs.org
 chiro.openmrs.org
 
 [cloudflare]
+aksum.openmrs.org
 bele.openmrs.org

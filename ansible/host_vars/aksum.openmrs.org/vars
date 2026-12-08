@@ -15,6 +15,7 @@ datadog_tags_extra:
   - "service:litellm"
   - "service:hermes"
 
+restrict_http_to_cloudflare: true
 firewall_enabled: true
 docker_egress_deny_enabled: true
 
@@ -37,8 +38,13 @@ backup_docker_volumes:
 docker_deployment:
   - hermes
 
+letsencrypt_authenticator: acmedns
+acme_dns_server_url: "http://acme-internal.openmrs.org:8080"
+
 letsencrypt_cert_domains:
   - aksum.openmrs.org
+  - apollo.openmrs.org
+  - hermes.openmrs.org
 
 nginx_vhosts:
   - listen: "80"
@@ -49,16 +55,34 @@ nginx_vhosts:
   - listen: "443 ssl"
     server_name: "aksum.openmrs.org"
     extra_parameters: |
-      access_log /data/log/nginx/aksum_access.log;
-      error_log /data/log/nginx/aksum_error.log;
+      access_log /var/log/nginx/aksum_access.log;
+      error_log /var/log/nginx/aksum_error.log;
       ssl_certificate /etc/letsencrypt/live/aksum.openmrs.org/fullchain.pem;
       ssl_certificate_key /etc/letsencrypt/live/aksum.openmrs.org/privkey.pem;
       location ^~ /.well-known/acme-challenge/ {
         root /usr/share/nginx/html;
       }
-      location / {
+  - listen: "80"
+    server_name: "apollo.openmrs.org"
+    filename: "apollo.openmrs.org.80.conf"
+    extra_parameters: |
+      return 301 https://$host$request_uri;
+  - listen: "443 ssl"
+    server_name: "apollo.openmrs.org"
+    extra_parameters: |
+      access_log /var/log/nginx/apollo_access.log;
+      error_log /var/log/nginx/apollo_error.log;
+      ssl_certificate /etc/letsencrypt/live/aksum.openmrs.org/fullchain.pem;
+      ssl_certificate_key /etc/letsencrypt/live/aksum.openmrs.org/privkey.pem;
+      location ^~ /.well-known/acme-challenge/ {
+        root /usr/share/nginx/html;
+      }
+      location = /webhooks/reviewer/github-pr {
         proxy_set_header  X-Forwarded-For   $remote_addr;
         proxy_set_header  X-Forwarded-Proto $scheme;
         proxy_set_header  X-Forwarded-Host  $host;
-        proxy_pass http://127.0.0.1:4000/;
+        proxy_pass http://127.0.0.1:8644/webhooks/github-pr;
+      }
+      location / {
+        return 404;
       }
